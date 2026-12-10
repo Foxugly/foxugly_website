@@ -71,7 +71,7 @@ La forme de `content` pour chaque type est visible via `seed_content.py` et l'AP
 ## Admin 2FA (admin Django, `/django-admin/`)
 
 L'admin **Django** (`/django-admin/`, pas le back-office Angular `/admin/*`) exige un second
-facteur TOTP pour **tout** compte staff (django-otp 1.7.5 + qrcode 8.2, app `backend/admin_2fa/`,
+facteur TOTP pour **tout** compte staff (django-otp 1.8.0 + qrcode 8.2, app `backend/admin_2fa/`,
 copie de l'implémentation de référence de la flotte, Poker_server). L'API (session DRF, magic link)
 et donc le back-office Angular ne changent pas (`content/test_admin_2fa_api_unchanged.py`).
 
