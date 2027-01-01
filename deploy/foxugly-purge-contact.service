@@ -7,12 +7,12 @@ Wants=foxugly-env-fetch.service
 
 [Service]
 Type=oneshot
-User=django
-Group=www-data
+User=foxugly
+Group=foxugly
 UMask=0027
-WorkingDirectory=/var/www/django_websites/foxugly/backend
+WorkingDirectory=/srv/foxugly/foxugly_website/backend
 EnvironmentFile=/run/foxugly/.env
-ExecStart=/var/www/django_websites/foxugly/backend/.venv/bin/python manage.py purge_contact_messages
+ExecStart=/srv/foxugly/foxugly_website/backend/.venv/bin/python manage.py purge_contact_messages
 # Hardening (OPERATIONS.md §3.22)
 NoNewPrivileges=yes
 PrivateTmp=yes

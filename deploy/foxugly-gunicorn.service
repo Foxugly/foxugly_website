@@ -1,6 +1,5 @@
 # Service systemd pour Gunicorn (Django foxugly).
-# Installer : sudo cp deploy/foxugly-gunicorn.service /etc/systemd/system/
-#             sudo systemctl daemon-reload && sudo systemctl enable --now foxugly-gunicorn
+# Installé par root au déploiement (foxugly-deploy-privileged.sh).
 [Unit]
 Description=foxugly Gunicorn (Django)
 After=network.target foxugly-env-fetch.service
@@ -10,21 +9,23 @@ Wants=foxugly-env-fetch.service
 
 [Service]
 Type=simple
-User=django
-Group=www-data
+User=foxugly
+Group=foxugly
 # Fichiers créés au runtime (WAL/journal SQLite, uploads media) en 640/750,
 # sans écriture-groupe ni accès "autres" — cohérent avec le schéma de déploiement.
 UMask=0027
-WorkingDirectory=/var/www/django_websites/foxugly/backend
+WorkingDirectory=/srv/foxugly/foxugly_website/backend
 # Secrets dans /run (tmpfs) : régénérés au boot depuis SSM Parameter Store.
 # /run/foxugly est wipé à chaque reboot → voir foxugly-env-fetch.service (DEPLOY.md §2).
 # Peut fournir GUNICORN_BIND en override ; le défaut de gunicorn.conf.py est
 # désormais 127.0.0.1:8004 (port assigné à foxugly) → l'app écoute au bon endroit
 # pour nginx (upstream :8004) même si cet EnvironmentFile venait à manquer.
 EnvironmentFile=/run/foxugly/.env
-ExecStart=/var/www/django_websites/foxugly/backend/.venv/bin/gunicorn -c gunicorn.conf.py foxugly.wsgi:application
+# Logos envoyés : hors du code, lisibles par nginx.
+Environment="MEDIA_ROOT=/srv/foxugly/media"
+ExecStart=/srv/foxugly/foxugly_website/backend/.venv/bin/gunicorn -c gunicorn.conf.py foxugly.wsgi:application
 # Hardening (OPERATIONS.md §3.22): no privilege escalation, private /tmp, read-only
-# system (/usr, /boot, /etc). Never ProtectSystem=strict: /var/www (media, beat schedule)
+# system (/usr, /boot, /etc). Never ProtectSystem=strict: /srv/foxugly/media
 # must stay writable.
 NoNewPrivileges=yes
 PrivateTmp=yes

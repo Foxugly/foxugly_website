@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 #
-# Foxugly — APP deploy step (runs as DJANGO via `sudo -u django`).
+# Foxugly — APP deploy step (runs as the site user via `sudo -u foxugly`).
 #
 # Unprivileged half of the deploy (§3.10 / §3.11): everything that touches the
-# app tree, the venv and the database runs as django. The privileged half
+# app tree, the venv and the database runs as foxugly. The privileged half
 # (systemd units + nginx vhost) is done by root in foxugly-deploy-privileged.sh
-# BEFORE the tree is chown'd to django; the gunicorn restart + the final perms
+# BEFORE this script; the gunicorn restart + the final perms
 # normalization run as root in the SSM pipeline AFTER this script.
 #
 # Backend only: the frontend is already built in the CI bundle
-# (frontend/dist/frontend/browser) and served straight by nginx — nothing to
+# (frontend/dist/frontend/browser), copied to /srv/foxugly/www/site and served by nginx — nothing to
 # compile here.
 set -euo pipefail
 umask 027   # fichiers 640 / dossiers 750, sans écriture-groupe ni accès "autres"
 
-cd /var/www/django_websites/foxugly/backend
-VENV=/var/www/django_websites/foxugly/backend/.venv
+cd /srv/foxugly/foxugly_website/backend
+VENV=/srv/foxugly/foxugly_website/backend/.venv
 
 # Le venv doit tourner sur $PYTHON (python3.14 deadsnakes, root, dans /usr/bin).
 # Un venv sur une autre version (ou absent) est reconstruit À SON CHEMIN FINAL —
@@ -61,8 +61,18 @@ while IFS='=' read -r _k _v || [ -n "$_k" ]; do
     export "$_k=$_v"
 done < /run/foxugly/.env
 unset _k _v
+export MEDIA_ROOT=/srv/foxugly/media
 
 python manage.py migrate --noinput          # jamais seed_content (préserve le contenu)
 python manage.py collectstatic --noinput
+
+# Site Angular : copié (pas déplacé) sous /srv/foxugly/www, dossier setgid www-data,
+# le seul avec media/ que nginx peut lire ; puis bascule par renommage.
+WWW=/srv/foxugly/www
+rm -rf "$WWW/site.neuf" "$WWW/site.ancien"
+cp -r /srv/foxugly/foxugly_website/frontend/dist/frontend/browser "$WWW/site.neuf"
+if [ -e "$WWW/site" ]; then mv "$WWW/site" "$WWW/site.ancien"; fi
+mv "$WWW/site.neuf" "$WWW/site"
+rm -rf "$WWW/site.ancien" /srv/foxugly/foxugly_website/frontend/dist
 
 echo "✓ foxugly app step done (pip + migrate + collectstatic)."
