@@ -37,7 +37,7 @@ Tests de bout en bout (Playwright) : `cd e2e; npm ci; npm test` — voir [`TESTS
 | Fichier | Contenu |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Architecture, API, blocs, admin 2FA, charte graphique, contexte produit |
-| [`DEPLOY.md`](DEPLOY.md) | Déploiement (CI → S3 → SSM), secrets SSM, sudoers, monitoring |
+| [`DEPLOY.md`](DEPLOY.md) | Déploiement (CI → S3 → SSM), secrets SSM, monitoring |
 | [`TESTS.md`](TESTS.md) | Stratégie de tests |
 | [`deploy/iam/README.md`](deploy/iam/README.md) | Rôles IAM et bucket de déploiement |
 | [`FRONTEND_BRIEF.md`](FRONTEND_BRIEF.md) | Brief de construction du frontend (historique) |

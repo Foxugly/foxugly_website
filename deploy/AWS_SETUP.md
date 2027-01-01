@@ -67,17 +67,14 @@ Repo `Foxugly/foxugly_website` → **Settings → Secrets and variables → Acti
 - `EC2_INSTANCE_ID` = `i-0fe664678563bae5f`
 
 ## 6. Préparer l'instance (SSH / Session Manager, une fois)
-On réutilise l'utilisateur existant **`django`** (groupe `www-data`) — pas de
-nouvel utilisateur à créer.
+Utilisateur dédié **`foxugly`** et dossiers : `deploy/box-setup.sh` (voir `DEPLOY.md §1`).
 ```bash
-sudo mkdir -p /var/www/django_websites/foxugly/backend/media && sudo chown -R django:www-data /var/www/django_websites/foxugly
+sudo bash /root/foxugly-box-setup.sh
 sudo apt-get install -y python3.14 python3.14-venv   # deadsnakes PPA
 ```
 
 ## 7. Premier déploiement (bootstrap)
-Voir **`DEPLOY.md §1`** (récupérer le dernier bundle S3, l'extraire, installer
-`foxugly-env-fetch.service` + `foxugly-gunicorn.service` + le vhost nginx, puis `migrate` +
-`seed_content` + `createsuperuser`). Les push suivants se déploient seuls.
+Voir **`DEPLOY.md §1`** (un push sur `main`, puis `seed_content` + `createsuperuser`). Les push suivants se déploient seuls.
 
 > ⚠ Sur l'instance, l'`aws s3 cp` du déploiement doit passer par le **rôle d'instance**,
 > pas par l'utilisateur `certbot-route53`. Si `cat /root/.aws/credentials` montre un

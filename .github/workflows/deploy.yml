@@ -317,16 +317,16 @@ jobs:
           set -euo pipefail
           # AWS-RunShellScript runs these as ROOT, in order (§3.10 / §3.11 — "the
           # quizonline model"): root downloads the trusted CI bundle into a private
-          # mktemp -d (700) and hands it to django on stdin; DJANGO extracts it into
-          # its own tree (root never writes into a django-owned dir: django could
+          # mktemp -d (700) and hands it to foxugly (site user, no sudo) on stdin; it extracts it into
+          # its own tree (root never writes into an app-owned dir: the app could
           # plant a symlink there to redirect a root write to /etc). The privileged
           # step is installed to /usr/local/sbin from root's mirror and run from
-          # there; the app build runs as django; the restart runs as root; perms
-          # normalization = chown -R -h (follows no link) + chmod as django.
+          # there; the app build runs as foxugly; the restart runs as root; perms
+          # normalization = chown -R -h (follows no link) + chmod as foxugly.
           # Le script privilégié et tout ce qu'il installe (vhost, units) sont lus
           # dans le MIROIR NU DE ROOT (/var/lib/fleet-deploy, root:root 700),
           # alimenté depuis GitHub au SHA poussé — jamais dans l'arbre extrait :
-          # ses répertoires existants restent à django, qui pourrait y substituer
+          # ses répertoires existants restent à l'application, qui pourrait y substituer
           # un fichier entre le `tar` et l'`install` (course → exécution en root).
           M=/var/lib/fleet-deploy/foxugly_website.git
           cat > ssm-params.json <<JSON
@@ -335,9 +335,9 @@ jobs:
             "export AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null",
             "T=\$(mktemp -d)",
             "aws s3 cp s3://$BUCKET/builds/foxugly/$BUNDLE \$T/$BUNDLE --region $AWS_REGION",
-            "sudo -u django mkdir -p /var/www/django_websites/foxugly",
-            "chown -R -h django:www-data /var/www/django_websites/foxugly",
-            "sudo -u django sh -c 'umask 027; tar --no-same-owner --no-overwrite-dir -xzf - -C /var/www/django_websites/foxugly' < \$T/$BUNDLE",
+            "test -d /srv/foxugly/foxugly_website",
+            "chown -R -h foxugly:foxugly /srv/foxugly/foxugly_website",
+            "sudo -u foxugly sh -c 'umask 027; tar --no-same-owner --no-overwrite-dir -xzf - -C /srv/foxugly/foxugly_website' < \$T/$BUNDLE",
             "install -d -m 700 -o root -g root /var/lib/fleet-deploy",
             "[ -d $M ] || git init --quiet --bare $M",
             "git --git-dir=$M fetch --quiet --depth=1 https://github.com/Foxugly/foxugly_website.git $GITHUB_SHA",
@@ -345,9 +345,9 @@ jobs:
             "git --git-dir=$M show $GITHUB_SHA:deploy/foxugly-deploy-privileged.sh > /usr/local/sbin/foxugly-deploy-privileged.sh",
             "chown root:root /usr/local/sbin/foxugly-deploy-privileged.sh && chmod 0755 /usr/local/sbin/foxugly-deploy-privileged.sh",
             "/usr/local/sbin/foxugly-deploy-privileged.sh $M $GITHUB_SHA",
-            "sudo -u django bash /var/www/django_websites/foxugly/deploy/ssm-deploy.sh",
+            "sudo -u foxugly bash /srv/foxugly/foxugly_website/deploy/ssm-deploy.sh",
             "systemctl restart foxugly-gunicorn",
-            "chown -R -h django:www-data /var/www/django_websites/foxugly && sudo -u django chmod -R g-w,o-rwx /var/www/django_websites/foxugly",
+            "chown -R -h foxugly:foxugly /srv/foxugly/foxugly_website && sudo -u foxugly chmod -R g-w,o-rwx /srv/foxugly/foxugly_website",
             "rm -rf \$T"
           ]}
           JSON

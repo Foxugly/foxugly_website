@@ -89,9 +89,9 @@ et donc le back-office Angular ne changent pas (`content/test_admin_2fa_api_unch
 - **Téléphone perdu / bloqué** (sur le box, comme l'unité `foxugly-gunicorn` le lancerait) :
 
   ```bash
-  sudo systemd-run --wait --pipe --quiet --uid=django --gid=www-data \
-    -p EnvironmentFile=/run/foxugly/.env -p WorkingDirectory=/var/www/django_websites/foxugly/backend \
-    /var/www/django_websites/foxugly/backend/.venv/bin/python manage.py admin_2fa_reset <email>
+  sudo systemd-run --wait --pipe --quiet --uid=foxugly --gid=foxugly \
+    -p EnvironmentFile=/run/foxugly/.env -p WorkingDirectory=/srv/foxugly/foxugly_website/backend \
+    /srv/foxugly/foxugly_website/backend/.venv/bin/python manage.py admin_2fa_reset <email>
   ```
 
   supprime les appareils du compte (nouvel enrôlement à la prochaine connexion admin) ; `--unlock`
